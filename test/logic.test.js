@@ -29,11 +29,11 @@ test('calcLimit: 不正な入力は例外', () => {
   assert.throws(() => L.calcLimit(6, NaN), RangeError);
   assert.throws(() => L.calcLimit(6, '1.5'), RangeError);
 });
-test('sanitizeMult: 選択肢以外は標準の1.5', () => {
+test('sanitizeMult: 選択肢以外は標準の2.0', () => {
   assert.equal(L.sanitizeMult(2.0), 2.0);
-  assert.equal(L.sanitizeMult(1.2), 1.5);
-  assert.equal(L.sanitizeMult(undefined), 1.5);
-  assert.equal(L.CONFIG.DEFAULT_MULT, 1.5);
+  assert.equal(L.sanitizeMult(1.2), 2.0);
+  assert.equal(L.sanitizeMult(undefined), 2.0);
+  assert.equal(L.CONFIG.DEFAULT_MULT, 2.0);
   assert.deepEqual([...L.CONFIG.MULT_OPTIONS], [1.0, 1.5, 2.0, 3.0]);
 });
 
@@ -80,13 +80,13 @@ test('validateSet: 配列でない・文字でない要素', () => {
 });
 
 /* ================= 答えを返す処理 ================= */
-test('newGame: 標準は6個→9問、倍率はサニタイズされる', () => {
+test('newGame: 6個×1.5→9問、倍率はサニタイズされる', () => {
   const g = L.newGame(answers6, 1.5);
   assert.equal(g.limit, 9);
   assert.equal(g.used, 0);
   assert.equal(g.status, 'playing');
   assert.deepEqual(g.revealed, [false, false, false, false, false, false]);
-  assert.equal(L.newGame(answers6, 99).mult, 1.5);
+  assert.equal(L.newGame(answers6, 99).mult, 2.0);
   assert.equal(L.newGame(answers6, 3.0).limit, 18);
   assert.throws(() => L.newGame([], 1.5), RangeError);
 });
@@ -242,7 +242,7 @@ test('normalizeData: 汚染・不正なid・不正な値を落とす', () => {
 test('normalizeData: 長すぎるタイトルは切り詰め、不正な倍率は標準に', () => {
   const { data } = L.normalizeData({ mySets: { m_aaaa1: { title: 'あ'.repeat(40), answers: ['a', 'b', 'c'] } }, settings: { mult: 7, updatedAt: 5 } });
   assert.equal(L.cpLen(data.mySets.m_aaaa1.title), 30);
-  assert.equal(data.settings.mult, 1.5);
+  assert.equal(data.settings.mult, 2.0);
 });
 test('normalizeData: 墓石は答えを持たない', () => {
   const { data } = L.normalizeData({ mySets: { m_dead1: { deletedAt: 100, title: 'x', answers: ['a', 'b', 'c'] } } });
