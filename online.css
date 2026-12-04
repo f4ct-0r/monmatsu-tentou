@@ -1,0 +1,61 @@
+/* オンライン版で増えた部品 */
+.roomtag { display: inline-flex; align-items: baseline; gap: 8px; }
+.roomtag .lab { font-size: var(--fs-s); color: var(--ink-soft); font-weight: 700; }
+.roomtag .code { font-family: var(--font-display); font-size: 1.5rem; letter-spacing: 0.12em; color: var(--blue); }
+.code-inline { font-family: var(--font-display); letter-spacing: 0.1em; color: var(--blue); font-weight: 400; }
+.code-in { text-transform: uppercase; letter-spacing: 0.15em; font-weight: 700; }
+.invite { padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+.invite-url-text { overflow-wrap: anywhere; min-width: 0; flex: 1 1 12em; }
+.invite-url { width: 100%; min-height: 4em; }
+.joinbox { cursor: default; }
+.joinbox .ask { margin-top: 10px; }
+.sec-title { font-size: var(--fs-m); font-weight: 900; }
+.row.between { justify-content: space-between; }
+.players { padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+.players h3 { font-size: var(--fs-m); font-weight: 900; }
+.plist { display: flex; flex-direction: column; gap: 6px; }
+.plist li { display: flex; align-items: center; gap: 10px; font-weight: 700; min-width: 0; }
+.plist .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--blue); flex: none; }
+.plist li.off { color: var(--ink-soft); }
+.plist li.off .dot { background: transparent; border: 2px solid var(--ink-soft); }
+.plist li.host .dot { background: var(--pink); }
+.plist .pname { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.plist .prole { font-size: var(--fs-s); color: var(--ink-soft); flex: none; }
+.qlist { display: flex; flex-direction: column; gap: 10px; }
+.qcard { display: flex; align-items: center; gap: 8px; padding: 6px 8px 6px 6px; }
+.qcard.sel { outline: 3px solid var(--blue); outline-offset: 2px; }
+.qbody { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 8px; text-align: left; background: none; border: 0; color: inherit; font: inherit; cursor: pointer; }
+.qbody .who { font-size: var(--fs-s); color: var(--ink-soft); font-weight: 700; }
+.qbody .qt { font-weight: 900; font-size: 1.0625rem; line-height: 1.45; overflow-wrap: anywhere; }
+.qcard.sel .qbody .who { color: var(--blue); }
+.hist .hq { color: var(--ink-soft); font-weight: 500; overflow-wrap: anywhere; min-width: 0; }
+.msg .who { display: block; font-size: 0.75rem; opacity: 0.85; }
+.msg.q.other { background: var(--paper-2); color: var(--ink); }
+.msg .qn { font-family: var(--font-display); color: var(--blue); font-weight: 400; }
+.pending-others { align-self: stretch; }
+.rv-ask { font-size: var(--fs-s); color: var(--ink-soft); font-weight: 700; overflow-wrap: anywhere; text-align: center; }
+.searching { padding: 20px 16px; display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; }
+.spinner { display: flex; gap: 6px; }
+.spinner i { width: 10px; height: 10px; border-radius: 2px; background: var(--blue); animation: blink 1.2s infinite ease-in-out; }
+.spinner i:nth-child(2) { animation-delay: 0.2s; background: var(--pink); }
+.spinner i:nth-child(3) { animation-delay: 0.4s; }
+.waitbox { border-color: var(--blue); }
+
+.pool-list { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; }
+.pool-list li { display: flex; align-items: center; gap: 10px; font-weight: 700; }
+.pool-list .pa { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.seg-row.compact { display: flex; gap: 6px; }
+.seg-row.compact .seg { min-width: 3.2em; padding-inline: 0.5em; }
+
+.turns { display: flex; flex-direction: column; gap: 6px; }
+.turns-head { font-size: var(--fs-s); color: var(--ink-soft); font-weight: 700; }
+.turnbar { display: flex; flex-wrap: wrap; gap: 6px; }
+.turnbar li { display: inline-flex; align-items: baseline; gap: 6px; padding: 4px 10px; border-radius: 999px; border: 2px solid var(--line); background: var(--card); font-weight: 700; font-size: 0.875rem; min-width: 0; }
+.turnbar li .tl { font-size: 0.75rem; color: var(--ink-soft); }
+.turnbar li.cur { border-color: var(--blue); background: var(--blue); color: var(--on-blue); }
+.turnbar li.cur .tl { color: var(--on-blue); }
+.turnbar li.off { opacity: 0.55; border-style: dashed; }
+.turnbar li.done { opacity: 0.45; }
+.turn-note { font-weight: 700; }
+.screen.player.my-turn .turn-note { color: var(--pink-ink); }
+.screen.player.my-turn .ask input { border-color: var(--pink); }
