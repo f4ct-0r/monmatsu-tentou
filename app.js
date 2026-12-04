@@ -5,6 +5,7 @@
   const $app = document.getElementById('app');
   const $layer = document.getElementById('layer');
   const NO_SOLO = !!window.ZURE_NO_SOLO; // Web公開版（GitHub Pages）はひとり用なし
+  const ONLINE_URL = window.ZURE_ONLINE_URL || 'https://f4ct-0r.github.io/monmatsu-tentou/'; // オンライン版
 
   /* ================= 小さな道具 ================= */
   function h(tag, props) {
@@ -211,6 +212,8 @@
       h('div', { class: 'row' },
         h('button', { class: 'btn small', type: 'button', 'data-act': 'howto', onclick: openHowTo }, '遊び方'),
         h('button', { class: 'btn small', type: 'button', 'data-act': 'data', onclick: () => openDataDialog('all') }, 'データの書き出し・読み込み')),
+      h('a', { class: 'card online-link', href: ONLINE_URL, target: NO_SOLO ? null : '_blank', rel: 'noopener', 'data-act': 'online' },
+        h('span', { class: 'name' }, '友達とオンラインで遊ぶ →'), h('span', { class: 'desc' }, 'それぞれのスマホで、部屋を作って招待。アカウント不要。')),
       recordsSection(),
       h('footer', { class: 'foot' }, statusChip()));
   }

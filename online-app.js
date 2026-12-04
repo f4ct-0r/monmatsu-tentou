@@ -241,7 +241,7 @@
   /* ================= 出題者 ================= */
   function startHost(restored) {
     const hs = restored || O.hostCreate({ code: O.genCode(rand), hostPid: me.pid, hostName: me.name, mult: O.ONLINE_DEFAULT_MULT, now: Date.now() });
-    S.role = 'host'; S.code = hs.code; S.hs = hs; S.pick = null; S.peerPid = new Map();
+    S.role = 'host'; S.code = hs.code; S.hs = hs; S.pick = null; S.peerPid = new Map(); S.handoff = null; S.pendingHost = null;
     if (!restored && location.hash !== '#' + hs.code) history.replaceState(null, '', location.pathname + location.search);
     connect(hs.code, {
       onPeerJoin(peer) { sendState(peer); },
@@ -269,6 +269,10 @@
         } else if (type === 'withdraw') {
           const pid = S.peerPid.get(peer);
           if (pid) setHs(O.hostWithdraw(S.hs, pid, d.qid));
+        } else if (type === 'handoff-ok') {
+          const pid = S.peerPid.get(peer);
+          if (!S.handoff || pid !== S.handoff.to) return;
+          finishHandoff(pid);
         }
       }
     });
@@ -307,6 +311,27 @@
     if (clearHost) ls.del(HOST_KEY);
     history.replaceState(null, '', location.pathname + location.search);
     go('home');
+  }
+
+  /* ----- 出題者の交代（親ごと譲る） ----- */
+  function startHandoff(pid) {
+    const r = O.hostHandoff(S.hs, pid);
+    if (!r.ok) { toast(r.error); return; }
+    const name = S.hs.players[pid].name;
+    clearTimeout(S.handoff && S.handoff.timer);
+    S.handoff = { to: pid, name, timer: setTimeout(() => { S.handoff = null; toast(`${name}さんから応答がなく、交代できませんでした`); if (S.screen === 'host') render(); }, 10000) };
+    S.net.send('handoff', { to: pid, state: r.payload });
+    toast(`${name}さんに交代しています…`);
+    render();
+  }
+  function finishHandoff(pid) {
+    const name = S.handoff.name;
+    clearTimeout(S.handoff.timer);
+    S.handoff = null;
+    ls.del(HOST_KEY);
+    const code = S.code;
+    // 届いたことを確かめてから、自分は質問者として入り直す
+    setTimeout(() => { startPlayer(code, { pendingHost: pid }); toast(`${name}さんが出題者になりました`); }, 300);
   }
 
   function screenHost() {
@@ -349,6 +374,7 @@
           h('button', { class: 'btn primary', type: 'button', 'data-act': 'invite', onclick: shareInvite }, '招待リンクを送る'),
           h('span', { class: 'muted invite-url-text' }, inviteUrl()))),
       playerList(players, hs.hostName),
+      handoffBox(players),
       h('section', { class: 'stack' },
         h('h3', { class: 'sec-title' }, 'お題を選ぶ'),
         h('div', { class: 'tiles' },
@@ -359,9 +385,19 @@
       selBox,
       h('div', { class: 'field' }, h('label', {}, '質問回数の倍率'), mults),
       h('div', { class: 'stack' },
-        h('button', { class: 'btn primary', type: 'button', 'data-act': 'start', disabled: !sel || !players.some((p) => p.online), onclick: () => { const r = O.hostStart(S.hs, sel); if (r.ok) { S.pick = null; S.ui = {}; setHs(r.hs); } else toast(r.error); } }, 'ゲーム開始'),
+        h('button', { class: 'btn primary', type: 'button', 'data-act': 'start', disabled: !sel || !players.some((p) => p.online) || !!S.handoff, onclick: () => { const r = O.hostStart(S.hs, sel); if (r.ok) { S.pick = null; S.ui = {}; setHs(r.hs); } else toast(r.error); } }, 'ゲーム開始'),
         !players.some((p) => p.online) ? h('p', { class: 'note' }, '質問者が1人以上入ると始められます。') : h('p', { class: 'note' }, '質問者は入った順に1人ずつ質問します。ゲーム中に入った人は、次のお題から参加です。'),
         h('button', { class: 'btn small quiet', type: 'button', 'data-act': 'close-room', onclick: () => confirmBox('部屋を閉じますか？', '参加者との接続が切れます。', '閉じる', () => leaveRoom(true)) }, '部屋を閉じる')));
+  }
+  function handoffBox(players) {
+    const on = players.filter((p) => p.online);
+    if (!on.length) return null;
+    if (S.handoff) return h('section', { class: 'card invite', role: 'status', 'data-testid': 'handoff-wait' }, h('p', {}, `${S.handoff.name}さんに出題者を交代しています…`));
+    return h('details', { class: 'card handoff', 'data-testid': 'handoff' },
+      h('summary', {}, '出題者を交代する'),
+      h('p', { class: 'note' }, '部屋はそのままで、選んだ人が次の出題者になります。あなたは質問者になります。'),
+      h('div', { class: 'row' }, on.map((p) => h('button', { class: 'btn small', type: 'button', 'data-act': 'handoff', 'data-pid': p.pid,
+        onclick: () => confirmBox(`${p.name}さんに交代しますか？`, `${p.name}さんが出題者になり、あなたは質問者として残ります。`, '交代する', () => startHandoff(p.pid)) }, `${p.name}さんに任せる`))));
   }
   function planText(n, mult, k, title) {
     const p = O.turnPlan(n, mult, Math.max(1, k));
@@ -494,8 +530,9 @@
   }
 
   /* ================= 質問者 ================= */
-  function startPlayer(code) {
+  function startPlayer(code, opts) {
     S.role = 'player'; S.code = code; S.view = null; S.conn = 'searching'; S.hostPeer = null; S.slow = false; S.errMsg = '';
+    S.pendingHost = (opts && opts.pendingHost) || null; S.handoff = null; S.hs = null;
     if (location.hash !== '#' + code) history.replaceState(null, '', location.pathname + location.search + '#' + code);
     connect(code, {
       onPeerJoin(peer) { S.net.send('hello', { pid: me.pid, name: me.name }, peer); },
@@ -505,19 +542,30 @@
       onMessage(type, d, peer) {
         if (type === 'state') {
           if (!d || d.code !== S.code) return;
-          if (S.hostPeer && S.hostPeer !== peer && S.conn === 'ok') return; // 出題者は1人
+          const takeover = !!(S.pendingHost && d.hostPid === S.pendingHost); // 交代した新しい出題者
+          if (S.hostPeer && S.hostPeer !== peer && S.conn === 'ok' && !takeover) return; // 出題者は1人
           const prev = S.view;
-          // 新しくつながった出題者（再読み込みなど）からは、番号に関係なく最新として受け取る
+          // 新しくつながった出題者（再読み込み・交代）からは、番号に関係なく最新として受け取る
           const base = peer === S.hostPeer ? prev : null;
           const next = O.acceptView(base, d);
           if (!next || next === base) return;
           S.hostPeer = peer; S.conn = 'ok'; S.slow = false;
           S.view = next;
+          if (takeover) { S.pendingHost = null; if (prev) toast(`出題者が${next.hostName}さんに交代しました`); }
           const reveal = prev && O.isNewReveal(prev, next) && next.phase !== 'lobby';
           if (prev && prev.round !== next.round) S.errMsg = '';
           refreshPlayer();
           if (reveal) showReveal(next, next.lastReveal);
           if (!next.players.some((p) => p.pid === me.pid)) S.net.send('hello', { pid: me.pid, name: me.name }, peer);
+        } else if (type === 'handoff' && peer === S.hostPeer && d && O.isId(d.to)) {
+          if (d.to === me.pid) {
+            const hs = O.acceptHandoff(d.state, me.pid);
+            if (!hs) return;
+            S.net.send('handoff-ok', {}, peer);
+            setTimeout(() => { startHost(hs); toast('あなたが出題者になりました'); }, 200);
+          } else {
+            S.pendingHost = d.to;
+          }
         } else if (type === 'err' && peer === S.hostPeer && d && typeof d.msg === 'string') {
           S.errMsg = L.cpCut(d.msg, 60); refreshPlayer();
         }
@@ -552,7 +600,7 @@
     }
     return buildPlayerShell();
   }
-  const lostBanner = () => h('div', { class: 'err', role: 'alert', 'data-testid': 'lost' }, h('span', { class: 'err-text' }, '出題者との接続が切れました。出題者がページを開き直すと、自動でつながります。'));
+  const lostBanner = () => h('div', { class: 'err', role: 'alert', 'data-testid': 'lost' }, h('span', { class: 'err-text' }, S.pendingHost ? '出題者を交代しています。少し待つと、新しい出題者につながります。' : '出題者との接続が切れました。出題者がページを開き直すと、自動でつながります。'));
 
   // 入力中のキーボードを閉じないよう、ゲーム中は枠だけ作って中身を塗り替える
   function buildPlayerShell() {

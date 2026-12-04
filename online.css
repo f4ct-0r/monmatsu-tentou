@@ -59,3 +59,6 @@
 .turn-note { font-weight: 700; }
 .screen.player.my-turn .turn-note { color: var(--pink-ink); }
 .screen.player.my-turn .ask input { border-color: var(--pink); }
+
+.handoff { padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; }
+.handoff summary { font-weight: 900; cursor: pointer; }

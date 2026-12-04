@@ -198,3 +198,26 @@ test('player limit and presence', () => {
   hs = O.hostHello(hs, 'pp0000', '');
   assert.strictEqual(hs.players.pp0000.name, 'n0'); assert.ok(hs.players.pp0000.online);
 });
+
+test('handoff: lobby only, old host becomes player, new host accepts', () => {
+  let hs = room();
+  assert.ok(!O.hostHandoff(hs, 'stranger1').ok);
+  const g = O.hostStart(hs, set1()).hs;
+  assert.ok(!O.hostHandoff(g, 'player01').ok, 'not during game');
+  hs = O.hostSetMult(hs, 3.0);
+  const r = O.hostHandoff(hs, 'player01');
+  assert.ok(r.ok);
+  assert.strictEqual(r.payload.hostPid, 'player01'); assert.strictEqual(r.payload.hostName, 'たろう');
+  assert.ok(r.payload.players.hostpid1 && !r.payload.players.player01);
+  assert.ok(!JSON.stringify(r.payload).includes('ゴリラ'));
+  assert.strictEqual(O.acceptHandoff(r.payload, 'player02'), null, 'only the named player accepts');
+  const nh = O.acceptHandoff(JSON.parse(JSON.stringify(r.payload)), 'player01');
+  assert.strictEqual(nh.hostPid, 'player01'); assert.strictEqual(nh.code, 'ABC234'); assert.strictEqual(nh.mult, 3.0);
+  assert.ok(nh.seq > hs.seq);
+  assert.deepStrictEqual(Object.keys(nh.players).sort(), ['hostpid1', 'player02']);
+  assert.ok(Object.values(nh.players).every((p) => !p.online));
+  assert.strictEqual(O.publicView(nh).hostPid, 'player01');
+  assert.strictEqual(O.acceptView(null, O.publicView(nh)).hostPid, 'player01');
+  const off = O.hostPresence(hs, 'player02', false);
+  assert.ok(!O.hostHandoff(off, 'player02').ok, 'offline player cannot take over');
+});

@@ -387,6 +387,10 @@ textarea { min-height: 120px; resize: vertical; font-family: ui-monospace, 'SFMo
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; animation-delay: 0s !important; transition-duration: 0.01ms !important; }
 }
 
+.online-link { display: flex; flex-direction: column; gap: 4px; padding: 14px 16px; text-decoration: none; color: var(--ink); }
+.online-link .name { font-weight: 900; color: var(--blue); }
+.online-link .desc { font-size: var(--fs-s); color: var(--ink-soft); }
+
 .back-online{display:inline-block;margin-bottom:8px;font-size:.875rem;font-weight:700;color:var(--blue)}
 </style>
 </head>
@@ -394,7 +398,7 @@ textarea { min-height: 120px; resize: vertical; font-family: ui-monospace, 'SFMo
 <div id="app"></div>
 <div id="layer"></div>
 <script>
-window.ZURE_NO_SOLO = true;
+window.ZURE_NO_SOLO = true; window.ZURE_ONLINE_URL = './';
 </script>
 <script>
 /* 問末転倒 — logic.js
@@ -1124,6 +1128,7 @@ window.ZURE_NO_SOLO = true;
   const $app = document.getElementById('app');
   const $layer = document.getElementById('layer');
   const NO_SOLO = !!window.ZURE_NO_SOLO; // Web公開版（GitHub Pages）はひとり用なし
+  const ONLINE_URL = window.ZURE_ONLINE_URL || 'https://f4ct-0r.github.io/monmatsu-tentou/'; // オンライン版
 
   /* ================= 小さな道具 ================= */
   function h(tag, props) {
@@ -1330,6 +1335,8 @@ window.ZURE_NO_SOLO = true;
       h('div', { class: 'row' },
         h('button', { class: 'btn small', type: 'button', 'data-act': 'howto', onclick: openHowTo }, '遊び方'),
         h('button', { class: 'btn small', type: 'button', 'data-act': 'data', onclick: () => openDataDialog('all') }, 'データの書き出し・読み込み')),
+      h('a', { class: 'card online-link', href: ONLINE_URL, target: NO_SOLO ? null : '_blank', rel: 'noopener', 'data-act': 'online' },
+        h('span', { class: 'name' }, '友達とオンラインで遊ぶ →'), h('span', { class: 'desc' }, 'それぞれのスマホで、部屋を作って招待。アカウント不要。')),
       recordsSection(),
       h('footer', { class: 'foot' }, statusChip()));
   }

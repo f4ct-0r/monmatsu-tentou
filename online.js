@@ -186,10 +186,41 @@
     return bump(hs, { phase: 'lobby', game: null, setRef: null, queue: [], lastReveal: null, turn: null, turnStack: [] });
   }
 
+  /* ----- 出題者の交代（ロビーのときだけ。部屋の状態ごと次の人に渡す） ----- */
+  function hostHandoff(hs, newPid) {
+    if (hs.phase !== 'lobby') return { ok: false, error: 'お題を選ぶ画面でだけ交代できます' };
+    const p = hs.players[newPid];
+    if (!p || !p.online) return { ok: false, error: 'その人はいま参加していません' };
+    const players = {};
+    for (const k of Object.keys(hs.players)) if (k !== newPid) players[k] = hs.players[k];
+    players[hs.hostPid] = { pid: hs.hostPid, name: hs.hostName, online: true }; // 元の出題者は質問者になる
+    const next = {
+      v: PROTO, code: hs.code, hostPid: newPid, hostName: p.name, phase: 'lobby', seq: hs.seq + 1, round: hs.round,
+      setRef: null, mult: hs.mult, game: null, queue: [], players, lastReveal: null, qCounter: hs.qCounter || 0,
+      createdAt: hs.createdAt || 0, turn: null, turnStack: []
+    };
+    return { ok: true, payload: next };
+  }
+  // 交代で受け取った状態を検査して、自分が出題者の状態にする
+  function acceptHandoff(payload, myPid) {
+    const o = payload;
+    if (!o || typeof o !== 'object' || o.v !== PROTO || !normCode(o.code) || o.hostPid !== myPid || o.phase !== 'lobby') return null;
+    const players = {};
+    for (const k of Object.keys(o.players || {}).slice(0, MAX_PLAYERS)) {
+      const p = o.players[k];
+      if (!isId(k) || k === myPid || !p) continue;
+      players[k] = { pid: k, name: cleanName(p.name) || '質問者', online: false }; // つながり直した人から戻る
+    }
+    return Object.assign(hostCreate({ code: o.code, hostPid: myPid, hostName: o.hostName, mult: o.mult }), {
+      seq: Number.isInteger(o.seq) ? o.seq + 1 : 2, round: Number.isInteger(o.round) ? o.round : 0,
+      qCounter: Number.isInteger(o.qCounter) ? o.qCounter : 0, players
+    });
+  }
+
   // 質問者に送ってよい情報だけを取り出す
   function publicView(hs) {
     const players = Object.values(hs.players).map((p) => ({ pid: p.pid, name: p.name, online: !!p.online }));
-    const base = { v: PROTO, code: hs.code, seq: hs.seq, phase: hs.phase, round: hs.round, hostName: hs.hostName, mult: hs.mult, players };
+    const base = { v: PROTO, code: hs.code, seq: hs.seq, phase: hs.phase, round: hs.round, hostPid: hs.hostPid, hostName: hs.hostName, mult: hs.mult, players };
     if (!hs.game) return base;
     const g = hs.game;
     const order = L.revealOrder(g);
@@ -214,7 +245,7 @@
     const str = (s, max) => (typeof s === 'string' ? L.cpCut(s, max) : '');
     const out = {
       v: PROTO, code: str(v.code, 8), seq: v.seq, phase: v.phase, round: Number.isInteger(v.round) ? v.round : 0,
-      hostName: str(v.hostName, NAME_MAX), mult: L.sanitizeMult(v.mult),
+      hostPid: isId(v.hostPid) ? v.hostPid : null, hostName: str(v.hostName, NAME_MAX), mult: L.sanitizeMult(v.mult),
       players: Array.isArray(v.players) ? v.players.slice(0, MAX_PLAYERS).filter((p) => p && isId(p.pid)).map((p) => ({ pid: p.pid, name: str(p.name, NAME_MAX), online: !!p.online })) : []
     };
     if (v.phase !== 'lobby') {
@@ -274,7 +305,7 @@
 
   return {
     PROTO, NAME_MAX, MAX_PLAYERS, CODE_LEN, genCode, normCode, cleanName, isId,
-    ONLINE_DEFAULT_MULT, turnPlan, currentPid, hostCreate, hostHello, hostPresence, hostSetMult, hostStart, hostAsk, hostWithdraw, hostSkip, hostSkipTurn, hostGiveUp, hostAnswer, hostUndo, hostToLobby,
+    ONLINE_DEFAULT_MULT, turnPlan, currentPid, hostCreate, hostHello, hostPresence, hostSetMult, hostStart, hostAsk, hostWithdraw, hostSkip, hostSkipTurn, hostGiveUp, hostHandoff, acceptHandoff, hostAnswer, hostUndo, hostToLobby,
     publicView, acceptView, isNewReveal, nameOf, serializeHost, restoreHost
   };
 });

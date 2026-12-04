@@ -371,3 +371,7 @@ textarea { min-height: 120px; resize: vertical; font-family: ui-monospace, 'SFMo
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; animation-delay: 0s !important; transition-duration: 0.01ms !important; }
 }
+
+.online-link { display: flex; flex-direction: column; gap: 4px; padding: 14px 16px; text-decoration: none; color: var(--ink); }
+.online-link .name { font-weight: 900; color: var(--blue); }
+.online-link .desc { font-size: var(--fs-s); color: var(--ink-soft); }

@@ -44,7 +44,7 @@ fs.writeFileSync('docs/party.html', page({
   title: '問末転倒 パーティ',
   desc: '1台をみんなで囲んで遊ぶ、問末転倒のパーティ用。',
   css: r('style.css') + '\n.back-online{display:inline-block;margin-bottom:8px;font-size:.875rem;font-weight:700;color:var(--blue)}',
-  scripts: ['window.ZURE_NO_SOLO = true;', core + '\n;\n' + r('storage.js') + '\n;\n' + r('app.js')]
+  scripts: ["window.ZURE_NO_SOLO = true; window.ZURE_ONLINE_URL = './';", core + '\n;\n' + r('storage.js') + '\n;\n' + r('app.js')]
 }));
 fs.writeFileSync('docs/.nojekyll', '');
 console.log('docs/index.html', fs.statSync('docs/index.html').size, 'docs/party.html', fs.statSync('docs/party.html').size);
